@@ -17,7 +17,8 @@ def main():
     a = p.parse_args()
     try:
         slides = [s for path in a.inputs for s in parse(path)]
-        if not slides: p.error("No slides found")
+        if not slides:
+            p.error("No slides found")
         render(slides, a.output, THEMES[a.theme], a.ratio, a.template)
     except subprocess.CalledProcessError as e:
         detail = (e.stderr or "").strip()
@@ -26,6 +27,7 @@ def main():
         p.exit(1, f"md2pptx: {e}\n" + (detail + "\n" if detail else ""))
     except (OSError, ValueError, RuntimeError) as e:
         p.exit(1, f"md2pptx: {e}\n")
+
 
 if __name__ == "__main__":
     main()

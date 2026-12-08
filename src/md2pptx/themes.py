@@ -10,6 +10,7 @@ class Theme:
     muted: str
     font: str = "Aptos"
 
+
 THEMES = {
     "professional": Theme("F5F7FA", "102238", "267CA3", "102238", "526579"),
     "technical": Theme("131B24", "E2EDF5", "52D6BA", "10151C", "A7BACB"),
