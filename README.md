@@ -1,41 +1,78 @@
-# Python project
+# md2pptx
 
-A Python project with a pinned toolchain, formatting, linting, tests and CI.
+Convert Markdown into editable PowerPoint presentations. No mandatory YAML or proprietary authoring software.
 
-## Setup
+## Quick start
 
-```bash
-git add . &&
-nix develop --command just init my-app &&
-git add . &&
-nix develop --command just check &&
-nix develop --command git commit -m "Initial project" &&
-direnv allow
+```sh
+nix run . -- slides.md -o presentation.pptx
+nix run . -- --theme technical slides/*.md -o presentation.pptx
 ```
 
-Without direnv, enter the environment with `nix develop`.
+For a fresh Git repository, run `git add .` before using the flake and `nix flake lock` to pin dependencies.
+
+Without Nix, install Pandoc separately, then run:
+
+```sh
+pip install .
+md2pptx slides.md -o presentation.pptx
+```
+
+Mermaid additionally requires the `mmdc` executable and its working Chromium installation.
+
+## Markdown conventions
+
+- H1 starts a title slide (or regular slide if it contains substantial content).
+- H2 starts a content slide.
+- H3 and deeper headings appear inside the current slide.
+- Horizontal rules also start new slides. Put blank lines around them.
+- Images use paths relative to the source Markdown file, and should occupy their own paragraph.
+- Tables, lists, links, emphasis and highlighted code remain editable.
+- Mermaid fenced blocks render as PNG images.
+- Use a fenced notes div for speaker notes:
+
+```markdown
+::: notes
+Explain the design decision here.
+:::
+```
+
+## Options
+
+| Option | Description |
+|---|---|
+| `--theme` | professional, technical, academic, minimal |
+| `--ratio` | 16:9 (default) or 4:3 |
+| `--template` | Empty PPTX used as the master/layout source; built-in theme styling still applies |
+| `-o` | Output PPTX path |
+
+Multiple inputs are processed in command-line order.
 
 ## Development
 
-| Command | Description |
-| --- | --- |
-| `just` | List commands |
-| `just run` | Run the application |
-| `just build` | Build distributions in `dist/` |
-| `just test` | Run tests |
-| `just lint` | Run the linter |
-| `just fmt` | Format Python and Nix files |
-| `just check` | Run CI checks |
-| `just update` | Update pinned Nix dependencies and validate |
+Based on the pythonflake template.
 
-## Dependencies
-
-```bash
-uv add requests
-uv add --dev pytest-cov
-uv run python --version
+```sh
+direnv allow
+uv sync
+just fmt
+just check
+just run slides.md -o slides.pptx
 ```
 
-Commit `pyproject.toml` and `uv.lock`. uv creates and manages `.venv`; no manual activation is needed. Use `.venv/bin/python` in your editor if needed. Pyright is available for editor integration or optional type checks.
+The Nix package is also available through `nix build` and `nix run`.
 
-Use `uv lock --upgrade` to update Python dependencies and `just update` to update Nix inputs. Validate and commit the updated lock files.
+## Callouts
+
+Use ordinary Markdown blockquotes to highlight a takeaway directly on the slide:
+
+```markdown
+> Ved en fejlet evaluering bevares den eksisterende konfiguration.
+
+> [!IMPORTANT]
+> Det er en teknisk POC – ikke en færdig platform.
+```
+
+NOTE, TIP, IMPORTANT, WARNING and CAUTION use semantic colors. A final
+callout sits near the bottom when there is space; longer callouts paginate.
+Speaker notes still use fenced notes divs and remain separate.

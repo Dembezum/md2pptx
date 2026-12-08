@@ -1,81 +1,65 @@
 {
-  description = "Managed Python development environment";
+  description = "Markdown to editable PowerPoint";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
-    pre-commit-hooks.url = "github:cachix/git-hooks.nix";
   };
 
   outputs =
-    inputs@{ flake-parts, treefmt-nix, ... }:
+    inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [
         "x86_64-linux"
         "aarch64-linux"
       ];
 
-      imports = [ treefmt-nix.flakeModule ];
-
       perSystem =
-        {
-          config,
-          pkgs,
-          system,
-          ...
-        }:
+        { config, pkgs, ... }:
         let
           python = pkgs.python313;
-          preCommitCheck = inputs.pre-commit-hooks.lib.${system}.run {
-            src = ./.;
-            hooks = {
-              treefmt = {
-                enable = true;
-                entry = "${config.treefmt.build.wrapper}/bin/treefmt --fail-on-change";
-                pass_filenames = false;
-              };
 
-              ruff-check = {
-                enable = true;
-                entry = "${pkgs.ruff}/bin/ruff check .";
-                pass_filenames = false;
-              };
+          dependencies = with python.pkgs; [
+            python-pptx
+            pygments
+            pillow
+          ];
 
-              ruff-format = {
-                enable = true;
-                entry = "${pkgs.ruff}/bin/ruff format --check .";
-                pass_filenames = false;
-              };
-
-              python-test = {
-                enable = true;
-                entry = "${pkgs.uv}/bin/uv run --python ${python}/bin/python3 --no-python-downloads --locked pytest";
-                pass_filenames = false;
-              };
-            };
-          };
+          runtime = with pkgs; [
+            pandoc
+            mermaid-cli
+          ];
         in
         {
-          treefmt = {
-            projectRootFile = "flake.nix";
-            programs.nixfmt.enable = true;
+          packages.default = python.pkgs.buildPythonApplication {
+            pname = "md2pptx";
+            version = "0.1.3";
+            src = ./.;
+            pyproject = true;
+
+            build-system = [ python.pkgs.hatchling ];
+            inherit dependencies;
+
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+
+            postFixup = ''
+              wrapProgram "$out/bin/md2pptx" \
+                --prefix PATH : ${pkgs.lib.makeBinPath runtime}
+            '';
+          };
+
+          apps.default = {
+            type = "app";
+            program = "${config.packages.default}/bin/md2pptx";
           };
 
           devShells.default = pkgs.mkShell {
-            name = "python-project";
-            packages = [
-              python
-              pkgs.uv
+            packages = runtime ++ [
+              (python.withPackages (_: dependencies))
               pkgs.ruff
-              pkgs.pyright
-              pkgs.git
               pkgs.just
-              config.treefmt.build.wrapper
+              pkgs.nixfmt
             ];
-            UV_PYTHON = "${python}/bin/python3";
-            UV_PYTHON_DOWNLOADS = "never";
-            inherit (preCommitCheck) shellHook;
           };
         };
     };
