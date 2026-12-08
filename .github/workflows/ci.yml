@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-grundfos
+    env:
+      NODE_OPTIONS: --use-openssl-ca
+      NIX_CONFIG: |
+        access-tokens = github.com=${{ secrets.NIX_GITHUB_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v21
+      - name: Run project checks
+        run: nix develop --command just check

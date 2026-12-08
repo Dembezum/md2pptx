@@ -1,0 +1,20 @@
+# Nix and direnv
+.direnv/
+.pre-commit-config.yaml
+result
+result-*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+build/
+dist/
+
+# Editors
+.idea/
+.vscode/
