@@ -1,6 +1,7 @@
 # md2pptx
 
-Convert Markdown into editable PowerPoint presentations. No mandatory YAML or proprietary authoring software.
+Convert Markdown into editable PowerPoint presentations. No mandatory YAML or
+proprietary authoring software.
 
 ## Quick start
 
@@ -9,7 +10,8 @@ nix run . -- slides.md -o presentation.pptx
 nix run . -- --theme technical slides/*.md -o presentation.pptx
 ```
 
-For a fresh Git repository, run `git add .` before using the flake and `nix flake lock` to pin dependencies.
+For a fresh Git repository, run `git add .` before using the flake and `nix
+flake lock` to pin dependencies.
 
 Without Nix, install Pandoc separately, then run:
 
@@ -18,7 +20,8 @@ pip install .
 md2pptx slides.md -o presentation.pptx
 ```
 
-Mermaid additionally requires the `mmdc` executable and its working Chromium installation.
+Mermaid additionally requires the `mmdc` executable and its working Chromium
+installation.
 
 ## Markdown conventions
 
@@ -40,7 +43,7 @@ Explain the design decision here.
 ## Options
 
 | Option | Description |
-|---|---|
+| --- | --- |
 | `--theme` | professional, technical, academic, minimal |
 | `--ratio` | 16:9 (default) or 4:3 |
 | `--template` | Empty PPTX used as the master/layout source; built-in theme styling still applies |
@@ -73,6 +76,6 @@ Use ordinary Markdown blockquotes to highlight a takeaway directly on the slide:
 > Det er en teknisk POC – ikke en færdig platform.
 ```
 
-NOTE, TIP, IMPORTANT, WARNING and CAUTION use semantic colors. A final
-callout sits near the bottom when there is space; longer callouts paginate.
-Speaker notes still use fenced notes divs and remain separate.
+NOTE, TIP, IMPORTANT, WARNING and CAUTION use semantic colors. A final callout
+sits near the bottom when there is space; longer callouts paginate. Speaker
+notes still use fenced notes divs and remain separate.
