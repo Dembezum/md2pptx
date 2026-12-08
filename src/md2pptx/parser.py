@@ -10,6 +10,7 @@ class Slide:
     blocks: list
     base: Path
     cover: bool = False
+    layout: str | None = None
 
 
 def plain(nodes):
@@ -49,13 +50,13 @@ def parse(path):
     )
     doc = json.loads(proc.stdout)
     slides = []
-    title, blocks, cover = "", [], False
+    title, blocks, cover, layout = "", [], False, None
 
     def flush():
-        nonlocal title, blocks, cover
+        nonlocal title, blocks, cover, layout
         if title or blocks:
-            slides.append(Slide(title, blocks, path.parent, cover))
-        title, blocks, cover = "", [], False
+            slides.append(Slide(title, blocks, path.parent, cover, layout))
+        title, blocks, cover, layout = "", [], False, None
 
     for block in doc["blocks"]:
         t, c = block["t"], block.get("c")
@@ -64,6 +65,7 @@ def parse(path):
         elif t == "Header" and (c[0] <= 2 or not (title or blocks)):
             flush()
             title, cover = plain(c[2]), c[0] == 1
+            layout = dict(c[1][2]).get("layout")
         else:
             blocks.append(block)
     flush()

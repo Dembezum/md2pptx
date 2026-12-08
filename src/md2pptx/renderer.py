@@ -1,9 +1,7 @@
 import math
 import re
-import subprocess
 import tempfile
 import textwrap
-from pathlib import Path
 
 from PIL import Image
 from pptx import Presentation
@@ -11,11 +9,10 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR
 from pptx.util import Inches, Pt
-from pygments import lex
-from pygments.lexers import TextLexer, get_lexer_by_name
-from pygments.styles import get_style_by_name
 
+from .mermaid import render_mermaid
 from .parser import plain
+from .polish import orient_workflow, polish, terminal, terminal_metrics
 
 
 def rgb(s):
@@ -110,7 +107,7 @@ def render(slides, output, theme, ratio="16:9", template=None):
     W = 13.333 if ratio == "16:9" else 10
     prs.slide_width = Inches(W)
     prs.slide_height = Inches(7.5)
-    layout = min(prs.slide_layouts, key=lambda l: len(l.placeholders))
+    layout = min(prs.slide_layouts, key=lambda layout: len(layout.placeholders))
     margin = 0.65
     width = W - 2 * margin
 
@@ -199,7 +196,7 @@ def render(slides, output, theme, ratio="16:9", template=None):
                     ensure(h + 0.15)
                 h = min(h, 6.8 - y - 0.15)
                 w = h * iw / ih
-                s.shapes.add_picture(
+                shape = s.shapes.add_picture(
                     str(path),
                     Inches((W - w) / 2),
                     Inches(y),
@@ -207,6 +204,7 @@ def render(slides, output, theme, ratio="16:9", template=None):
                     height=Inches(h),
                 )
                 y += h + 0.15
+                return shape
 
             def callout(items, terminal=False):
                 nonlocal y
@@ -334,50 +332,56 @@ def render(slides, output, theme, ratio="16:9", template=None):
                     elif t == "CodeBlock":
                         lang = c[0][1][0] if c[0][1] else "text"
                         if lang == "mermaid":
-                            src = Path(tmp) / "diagram.mmd"
-                            dst = Path(tmp) / "diagram.png"
-                            src.write_text(c[1])
-                            subprocess.run(
-                                [
-                                    "mmdc",
-                                    "-i",
-                                    str(src),
-                                    "-o",
-                                    str(dst),
-                                    "-b",
-                                    "transparent",
-                                ],
-                                check=True,
-                                capture_output=True,
-                            )
-                            picture(dst)
-                            continue
-                        try:
-                            lexer = get_lexer_by_name(lang)
-                        except Exception:
-                            lexer = TextLexer()
-                        style = get_style_by_name(
-                            "monokai" if theme.bg == "131B24" else "default"
-                        )
-                        lines = c[1].splitlines() or [""]
-                        for start in range(0, len(lines), 12):
-                            chunk = "\n".join(lines[start : start + 12])
-                            size = 14
-                            h = max(0.5, len(lines[start : start + 12]) * 0.27 + 0.25)
-                            ensure(h)
-                            tf = box(
-                                s, margin, y, width, h, "", theme, size, font="Consolas"
-                            )
-                            p = tf.paragraphs[0]
-                            for token, value in lex(chunk, lexer):
-                                r = p.add_run()
-                                r.text = value
-                                r.font.name = "Consolas"
-                                r.font.size = Pt(size)
-                                r.font.color.rgb = rgb(
-                                    token_color(style, token, theme.fg)
+                            from .studio import native_flow
+
+                            visible = [
+                                block
+                                for block in spec.blocks
+                                if not (
+                                    block["t"] == "Div" and "notes" in block["c"][0][1]
                                 )
-                            y += h
+                            ]
+                            if len(visible) == 1 and native_flow(s, c[1], W, theme):
+                                y = 6.65
+                                continue
+                            png = render_mermaid(orient_workflow(c[1]), tmp, theme)
+                            picture(png)
+                            continue
+                        lines = c[1].splitlines() or [""]
+                        start = 0
+                        while start < len(lines):
+                            end = min(start + 12, len(lines))
+                            size, h = terminal_metrics(lines[start:end], width)
+                            while h > 4.75 and end > start + 1:
+                                end -= 1
+                                size, h = terminal_metrics(lines[start:end], width)
+                            if h > 4.75:
+                                # Split an exceptionally long line across panels.
+                                line = lines[start]
+                                limit = max(
+                                    1, int((width - 0.58) * 72 / (12 * 0.63)) * 14
+                                )
+                                if len(line) > limit:
+                                    lines[start : start + 1] = [
+                                        line[i : i + limit]
+                                        for i in range(0, len(line), limit)
+                                    ]
+                                    continue
+                                h = 4.75
+                            ensure(h + 0.15)
+                            terminal(
+                                s,
+                                margin,
+                                y,
+                                width,
+                                h,
+                                lines[start:end],
+                                lang,
+                                size,
+                                theme,
+                            )
+                            y += h + 0.15
+                            start = end
                     elif t == "Div":
                         if "notes" in c[0][1]:
                             s.notes_slide.notes_text_frame.text = "\n".join(
@@ -418,6 +422,34 @@ def render(slides, output, theme, ratio="16:9", template=None):
                         header = data[: len(head)]
                         remaining = data[len(head) :] if head else data
                         font = 18 if n <= 3 else 14
+                        min_row = 0.46
+                        reserve = 0.0
+                        following = [
+                            block
+                            for block in items[index + 1 :]
+                            if not (block["t"] == "Div" and "notes" in block["c"][0][1])
+                        ]
+                        if len(following) == 1 and following[0]["t"] == "BlockQuote":
+                            kind, quote = quote_parts(following[0]["c"])
+                            if quote and all(
+                                block["t"] in ("Plain", "Para") for block in quote
+                            ):
+                                qcap = max(12, int((width - 0.7) * 72 / (21 * 0.62)))
+                                reserve = 0.48 + (0.43 if kind else 0) + 0.30
+                                for block in quote:
+                                    reserve += (
+                                        0.10
+                                        + sum(
+                                            max(1, math.ceil(len(line) / qcap))
+                                            for line in plain(block["c"]).splitlines()
+                                            or [""]
+                                        )
+                                        * 21
+                                        / 72
+                                        * 1.35
+                                    )
+                                if reserve > 2.0:
+                                    reserve = 0.0
                         col_width = width / n
 
                         def row_height(row):
@@ -432,20 +464,42 @@ def render(slides, output, theme, ratio="16:9", template=None):
                                 ),
                                 default=1,
                             )
-                            return max(0.46, lines * font / 72 * 1.22 + 0.20)
+                            return max(min_row, lines * font / 72 * 1.22 + 0.16)
 
+                        # Compact a short table first, preserving readable type.
+                        if reserve and y + sum(map(row_height, data)) + reserve > 6.8:
+                            font = max(14, font - 2)
+                            min_row = 0.39
                         header_h = sum(map(row_height, header))
+                        if (
+                            reserve
+                            and remaining
+                            and header_h + row_height(remaining[-1]) + reserve > 5.02
+                        ):
+                            reserve = 0.0
                         while remaining or header:
                             if (
                                 remaining
-                                and y + header_h + row_height(remaining[0]) + 0.15 > 6.8
+                                and y
+                                + header_h
+                                + row_height(remaining[0])
+                                + (reserve if len(remaining) == 1 else 0.15)
+                                > 6.8
                             ):
-                                ensure(header_h + row_height(remaining[0]) + 0.15)
+                                ensure(
+                                    header_h
+                                    + row_height(remaining[0])
+                                    + (reserve if len(remaining) == 1 else 0.15)
+                                )
                             part = list(header)
                             h = header_h
                             while (
                                 remaining
-                                and y + h + row_height(remaining[0]) + 0.15 <= 6.8
+                                and y
+                                + h
+                                + row_height(remaining[0])
+                                + (reserve if len(remaining) == 1 else 0.15)
+                                <= 6.8
                             ):
                                 row = remaining.pop(0)
                                 part.append(row)
@@ -494,5 +548,16 @@ def render(slides, output, theme, ratio="16:9", template=None):
                         raise ValueError(f"Unsupported Markdown block: {t}")
 
             blocks(spec.blocks)
+    from .design import apply_design
+    from .layouts import apply_layouts
+
+    apply_design(prs, slides, theme)
+    apply_layouts(prs, slides, theme)
+    from .refine import refine
+    from .studio import studio
+
+    studio(prs, theme)
+    polish(prs, theme)
+    refine(prs)
     output.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(output))

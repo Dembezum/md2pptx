@@ -33,7 +33,7 @@
         {
           packages.default = python.pkgs.buildPythonApplication {
             pname = "md2pptx";
-            version = "0.1.3";
+            version = "0.4.0";
             src = ./.;
             pyproject = true;
 
