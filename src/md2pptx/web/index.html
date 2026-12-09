@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>md2pptx Studio</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><span class="logo">M<span>↗</span></span><div><strong>md2pptx</strong><small>STUDIO</small></div></div><div class="actions"><button id="open" class="secondary">Open Markdown</button><button id="save" class="secondary">Save .md</button><button id="export" class="primary">Export PowerPoint ↓</button><input id="file" type="file" accept=".md,.markdown,.txt" hidden></div></header>
+<main>
+<section class="editor panel">
+<div class="panelhead"><div><span class="eyebrow">01 / SOURCE</span><h2>Markdown editor</h2></div><button id="example" class="secondary">Load example</button></div>
+<div class="toolbar" aria-label="Insert Markdown"><button data-insert="heading">H2</button><button data-insert="list">List</button><button data-insert="quote">Callout</button><button data-insert="table">Table</button><button data-insert="code">Code</button><button data-insert="diagram">Mermaid</button></div>
+<label class="sr" for="source">Markdown source</label><textarea id="source" spellcheck="false"></textarea>
+<div class="panelfoot"><span id="counts"></span><span>Markdown · UTF-8</span></div>
+</section>
+<section class="workspace panel">
+<div class="panelhead"><div><span class="eyebrow">02 / PRESENTATION</span><h2>Slide preview</h2></div><span class="tag">Layout sketch</span></div>
+<div class="options"><label>Theme<select id="theme"><option>professional</option><option>technical</option><option>academic</option><option>minimal</option></select></label><label>Format<select id="ratio"><option>16:9</option><option>4:3</option></select></label></div>
+<div class="stage"><div id="preview" class="slide"></div></div>
+<div class="nav"><button id="prev" class="secondary" aria-label="Previous slide">←</button><span id="position"></span><button id="next" class="secondary" aria-label="Next slide">→</button></div>
+<div id="slides" class="slides" aria-label="Slide list"></div>
+<div class="panelfoot"><span>Preview is approximate. Export uses the full md2pptx engine.</span></div>
+</section>
+</main>
+<footer><span class="dot"></span><span id="status" role="status" aria-live="polite">Ready · local conversion</span><span class="spacer"></span><label>Output name <input id="filename" value="presentation" maxlength="80"> .pptx</label></footer>
+</body></html>

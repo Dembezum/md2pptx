@@ -79,3 +79,20 @@ Use ordinary Markdown blockquotes to highlight a takeaway directly on the slide:
 NOTE, TIP, IMPORTANT, WARNING and CAUTION use semantic colors. A final callout
 sits near the bottom when there is space; longer callouts paginate. Speaker
 notes still use fenced notes divs and remain separate.
+
+## Web editor
+
+```sh
+nix run .#web
+# or in the development shell:
+just web
+```
+
+Open http://127.0.0.1:8080. Edit or open Markdown, select a theme and slide
+ratio, browse the live layout sketch and export a real editable PPTX using
+the same conversion engine as the CLI. Save the Markdown separately.
+
+The preview is approximate; Mermaid diagrams and final layout are rendered
+on export. Image uploads and custom PPTX templates are currently CLI-only.
+The server is local-only and intended for trusted Markdown, not public hosting.
+Use `--port 8081` to change the port.

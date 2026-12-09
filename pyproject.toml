@@ -10,6 +10,7 @@ dependencies = [
 
 [project.scripts]
 md2pptx = "md2pptx.cli:main"
+md2pptx-web = "md2pptx.webapp:main"
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]

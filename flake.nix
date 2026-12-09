@@ -45,12 +45,19 @@
             postFixup = ''
               wrapProgram "$out/bin/md2pptx" \
                 --prefix PATH : ${pkgs.lib.makeBinPath runtime}
+              wrapProgram "$out/bin/md2pptx-web" \
+                --prefix PATH : ${pkgs.lib.makeBinPath runtime}
             '';
           };
 
           apps.default = {
             type = "app";
             program = "${config.packages.default}/bin/md2pptx";
+          };
+
+          apps.web = {
+            type = "app";
+            program = "${config.packages.default}/bin/md2pptx-web";
           };
 
           devShells.default = pkgs.mkShell {

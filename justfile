@@ -19,3 +19,6 @@ check: lint build
 
 update:
     nix flake update
+
+web *args:
+    PYTHONPATH=src python -m md2pptx.webapp {{args}}
