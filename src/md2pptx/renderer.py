@@ -61,6 +61,22 @@ def quote_parts(items):
     return match[1], ([{"t": items[0]["t"], "c": rest}] if rest else []) + items[1:]
 
 
+def speaker_notes(items):
+    lines = []
+    for block in items:
+        t, c = block["t"], block["c"]
+        if t in ("Para", "Plain"):
+            lines.append(plain(c))
+        elif t in ("BulletList", "OrderedList"):
+            ordered = t == "OrderedList"
+            entries = c[1] if ordered else c
+            start = c[0][0] if ordered else 1
+            for index, entry in enumerate(entries, start):
+                prefix = f"{index}. " if ordered else "- "
+                lines.append(prefix + speaker_notes(entry))
+    return "\n".join(lines)
+
+
 def rect(slide, x, y, w, h, color):
     shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, *map(Inches, (x, y, w, h)))
     shape.fill.solid()
@@ -143,14 +159,20 @@ def render(slides, output, theme, ratio="16:9", template=None):
 
     with tempfile.TemporaryDirectory() as tmp:
         for spec in slides:
+            # Speaker notes are invisible slide content and must not affect layout.
+            visible = [
+                b
+                for b in spec.blocks
+                if not (b["t"] == "Div" and "notes" in b["c"][0][1])
+            ]
             cover = (
                 spec.cover
                 and all(
                     b["t"] in ("Para", "Plain")
                     and not any(n["t"] == "Image" for n in b["c"])
-                    for b in spec.blocks
+                    for b in visible
                 )
-                and sum(len(plain(b["c"])) for b in spec.blocks) < 180
+                and sum(len(plain(b["c"])) for b in visible) < 180
             )
             s = new(spec.title, cover)
             y = 3.6 if cover else 1.78
@@ -384,11 +406,7 @@ def render(slides, output, theme, ratio="16:9", template=None):
                             start = end
                     elif t == "Div":
                         if "notes" in c[0][1]:
-                            s.notes_slide.notes_text_frame.text = "\n".join(
-                                plain(v["c"])
-                                for v in c[1]
-                                if v["t"] in ("Para", "Plain")
-                            )
+                            s.notes_slide.notes_text_frame.text = speaker_notes(c[1])
                         else:
                             blocks(c[1], depth)
                     elif t == "BlockQuote":
